@@ -211,6 +211,20 @@
     <changefreq>monthly</changefreq>
   </url>
   <url>
+    <loc>https://mjmortgage.ca/services/reverse-mortgage.html</loc>
+    <lastmod>2026-12-03</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mjmortgage.ca/services/reverse-mortgage.html"/>
+    <xhtml:link rel="alternate" hreflang="fa" href="https://mjmortgage.ca/fa/services/reverse-mortgage.html"/>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
+    <loc>https://mjmortgage.ca/fa/services/reverse-mortgage.html</loc>
+    <lastmod>2026-12-03</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mjmortgage.ca/services/reverse-mortgage.html"/>
+    <xhtml:link rel="alternate" hreflang="fa" href="https://mjmortgage.ca/fa/services/reverse-mortgage.html"/>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
     <loc>https://mjmortgage.ca/calculators/payment.html</loc>
     <lastmod>2026-12-03</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://mjmortgage.ca/calculators/payment.html"/>

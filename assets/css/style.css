@@ -127,7 +127,9 @@ html[dir=rtl] .nav > a, html[dir=rtl] .nav-drop > button{letter-spacing:0;font-s
 .hero-in{max-width:1160px;margin:0 auto;padding:3.5rem 2rem 4rem;display:grid;grid-template-columns:1.1fr .9fr;gap:5rem;align-items:center;min-height:min(calc(100vh - 74px),780px)}
 .hero-copy{position:relative;z-index:1}
 .h-id{display:flex;align-items:center;gap:12px;margin-bottom:1.5rem;font-size:.86rem;color:var(--muted);line-height:1.5}
-.h-id strong{display:block;color:var(--teal);font-weight:600;font-size:.98rem}
+/* Her name reads as a name, not a caption (Marjan, 3 Dec 2026): serif,
+   bigger than the role line under it, still well below the h1. */
+.h-id strong{display:block;color:var(--teal);font-family:var(--font-serif);font-weight:700;font-size:clamp(1.6rem,2.4vw,2.1rem);line-height:1.15;margin-bottom:.2rem}
 .h-id > span > span{display:block}
 .h-avatar{display:none;width:48px;height:48px;border-radius:50%;object-fit:cover;object-position:50% 10%;flex-shrink:0;border:1px solid var(--border)}
 .h-name{font-family:var(--font-serif);font-size:clamp(2.3rem,4.3vw,3.7rem);font-weight:600;color:var(--teal);line-height:1.08;margin-bottom:1.25rem;text-wrap:balance}
@@ -190,6 +192,10 @@ html[dir=rtl] .st-l{letter-spacing:.02em;font-size:.78rem}
 
 /* ═══════ CARD GRIDS ═══════ */
 .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2rem;margin-top:3rem}
+/* Home service cards: a last card left alone on its row spans the row instead
+   of sitting in one third of it (seven services since 3 Dec 2026). */
+@media(min-width:1081px){.svc-grid > .card:last-child:nth-child(3n+1){grid-column:1/-1}}
+@media(min-width:641px) and (max-width:1080px){.svc-grid > .card:last-child:nth-child(2n+1){grid-column:1/-1}}
 .grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:1.2rem;margin-top:3rem}
 .card{background:var(--white);border-radius:var(--r);padding:2.25rem 1.9rem;border:1px solid var(--border);transition:all .3s;position:relative;overflow:hidden;display:flex;flex-direction:column}
 .card::after{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--coral),var(--gold));transform:scaleX(0);transition:transform .35s;transform-origin:left}
@@ -566,6 +572,7 @@ html[dir=rtl] .rule{background:var(--coral-dk)}
 @media(max-width:640px){
     .hero-in{padding:1rem 1.3rem 2.5rem;gap:2rem}
     .h-id{margin-bottom:.9rem;font-size:.8rem}
+    .h-id strong{font-size:1.45rem}
     .h-name{font-size:2.05rem;margin-bottom:.9rem}
     html[dir=rtl] .h-name{font-size:1.7rem}
     .h-desc{font-size:.97rem;line-height:1.65;margin-bottom:1.25rem}
