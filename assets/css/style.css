@@ -305,6 +305,8 @@ html[dir=rtl] .fg label{letter-spacing:.01em;font-size:.8rem}
 html[dir=rtl] .ci-lb{letter-spacing:.02em;font-size:.74rem}
 .ci-v{font-size:.92rem;color:var(--text);line-height:1.6}
 .ci-v a:hover{color:var(--coral-dk)}
+.ci-social a{display:inline-flex;align-items:center;gap:.4rem;min-height:44px}
+.ci-social .ic{width:16px;height:16px}
 .fbox{background:var(--cream);border-radius:var(--r);padding:2.4rem;border:1px solid var(--border)}
 .fbox .ft{font-family:var(--font-serif);font-size:1.6rem;color:var(--teal);margin-bottom:.4rem;font-weight:700}
 .fbox .fsub{font-size:.85rem;color:var(--muted);margin-bottom:1.5rem}
