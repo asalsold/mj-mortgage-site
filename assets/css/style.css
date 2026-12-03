@@ -586,3 +586,32 @@ html[dir=rtl] .rule{background:var(--coral-dk)}
     .ck-b{gap:.4rem;flex-shrink:0}
     .ck-b button{padding:.4rem .8rem;font-size:.8rem}
 }
+
+/* ── digital business card (/card) ─────────────────────
+   Mobile-first, one column. Tap targets ≥ 48px; text colours from the AA tokens. */
+.mjc{background:var(--cream);min-height:100vh;padding:1.5rem 1rem 2rem}
+.mjc-card{max-width:440px;margin:0 auto;background:var(--white);border-radius:var(--r);box-shadow:var(--shadow);padding:1.75rem 1.25rem 1.5rem;text-align:center}
+.mjc-photo{display:block;width:132px;height:132px;border-radius:50%;object-fit:cover;margin:0 auto 1rem;border:4px solid var(--coral-lt)}
+.mjc-card h1{font-family:var(--font-serif);font-size:1.9rem;line-height:1.15;color:var(--teal);margin:0 0 .35rem;font-weight:700}
+.mjc-role{font-weight:600;color:var(--coral-text);margin:0 0 .75rem;font-size:1rem}
+.mjc-line{color:var(--text);font-size:.98rem;line-height:1.55;margin:0 0 1rem}
+.mjc-fsra{font-size:.88rem;line-height:1.5;color:var(--teal);background:var(--sand);border-radius:var(--r-sm);padding:.6rem .75rem;margin:0 0 1.1rem;font-weight:500}
+.mjc-save{display:flex;align-items:center;justify-content:center;gap:.55rem;min-height:56px;border-radius:999px;background:var(--coral-dk);color:var(--white);font-weight:700;font-size:1.08rem;text-decoration:none}
+.mjc-save:hover,.mjc-save:focus-visible{background:var(--coral-text)}
+.mjc-hint{font-size:.82rem;color:var(--muted);margin:.45rem 0 1rem}
+.mjc-acts{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin:0 0 .8rem}
+.mjc-acts a{display:flex;align-items:center;justify-content:center;gap:.45rem;min-height:52px;border-radius:var(--r-sm);background:var(--teal);color:var(--white);font-weight:600;text-decoration:none;font-size:1rem}
+.mjc-acts a:hover,.mjc-acts a:focus-visible{background:var(--teal-mid)}
+.mjc-num{font-size:.9rem;margin:0 0 1rem;color:var(--muted)}
+.mjc-num a{color:var(--teal);display:inline-block;min-height:44px;padding:.7rem .1rem}
+.mjc-book{display:flex;align-items:center;justify-content:center;gap:.5rem;min-height:52px;border-radius:999px;border:2px solid var(--teal);color:var(--teal);font-weight:600;text-decoration:none;margin:0 0 1rem}
+.mjc-links{display:flex;flex-wrap:wrap;justify-content:center;gap:.25rem 1rem}
+.mjc-links a{display:inline-flex;align-items:center;gap:.4rem;min-height:48px;color:var(--teal);font-weight:500}
+.mjc-card a:focus-visible,.mjc-foot a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.mjc-form{max-width:440px;margin:1.5rem auto 0}
+.mjc-form .fbox{margin:0}
+.mjc-foot{background:var(--teal);color:rgba(255,255,255,.85);text-align:center;font-size:.82rem;line-height:1.6;padding:1.5rem 1rem 2rem}
+.mjc-foot p{max-width:440px;margin:0 auto .4rem}
+.mjc-foot a{color:var(--white);display:inline-block;min-height:44px;padding:.7rem .1rem}
+.mjc-foot .mjc-disc{color:rgba(255,255,255,.65);font-size:.76rem}
+@media(max-width:640px){.mjc-foot ~ .ck{bottom:0}}

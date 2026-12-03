@@ -32,6 +32,7 @@
     ['#hdr', 'header'],
     ['footer', 'footer'],
     ['.fbox', 'form'],
+    ['.mjc-card', 'card'],
     ['.svc-aside', 'sidebar'],
     ['.cta-band', 'cta_band'],
     ['.hero', 'hero'],

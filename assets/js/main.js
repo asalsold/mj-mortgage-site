@@ -209,6 +209,7 @@
   trackClicks('a[href^="tel:"]', 'phone_click', 'phone_call');
   trackClicks('a[href*="wa.me"]', 'whatsapp_click', 'whatsapp');
   trackClicks('a[href^="mailto:"]', 'email_click', null);
+  trackClicks('a[href^="sms:"]', 'text_click', null);
 
   /* calculator tabs */
   var tabs = document.querySelectorAll('.calc-tab');
