@@ -4,61 +4,50 @@
 
   var FA = document.documentElement.getAttribute('lang') === 'fa';
 
-  /* header shadow + scroll-top button */
-  var hdr = document.getElementById('hdr');
-  var stb = document.getElementById('stb');
-  window.addEventListener('scroll', function () {
-    if (hdr) hdr.classList.toggle('up', window.scrollY > 60);
-    if (stb) stb.classList.toggle('show', window.scrollY > 600);
-  }, { passive: true });
-  if (stb) stb.addEventListener('click', function () {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  });
-
-  /* mobile nav */
-  var mbtn = document.getElementById('mbtn');
-  var mnav = document.getElementById('mnav');
-  if (mbtn && mnav) {
-    mbtn.addEventListener('click', function () {
-      var open = mnav.classList.toggle('open');
-      mbtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-      mbtn.innerHTML = open ? '&#10005;' : '&#9776;';
+  // Native disclosure works without script. Restore focus on Escape.
+  var menu = document.querySelector('.directory');
+  if (menu) {
+    document.addEventListener('click', function (event) {
+      if (!menu.contains(event.target)) menu.open = false;
     });
-    mnav.querySelectorAll('a').forEach(function (a) {
-      a.addEventListener('click', function () {
-        mnav.classList.remove('open');
-        mbtn.setAttribute('aria-expanded', 'false');
-        mbtn.innerHTML = '&#9776;';
-      });
+    menu.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && menu.open) {
+        menu.open = false;
+        menu.querySelector('summary').focus();
+      }
+    });
+    document.addEventListener('focusin', function (event) {
+      if (!menu.contains(event.target)) menu.open = false;
     });
   }
 
-  /* services dropdown (desktop) */
-  document.querySelectorAll('.nav-drop > button').forEach(function (btn) {
-    var drop = btn.parentElement;
-    btn.addEventListener('click', function (e) {
-      e.stopPropagation();
-      drop.classList.toggle('open');
-      btn.setAttribute('aria-expanded', drop.classList.contains('open') ? 'true' : 'false');
+  // Retain direct access to every link while keeping phone footers short.
+  var compact = window.matchMedia('(max-width: 760px)');
+  function footerGroups() {
+    document.querySelectorAll('.foot-group').forEach(function (group) {
+      group.open = !compact.matches;
     });
-    drop.addEventListener('mouseenter', function () { drop.classList.add('open'); });
-    drop.addEventListener('mouseleave', function () { drop.classList.remove('open'); });
-  });
-  document.addEventListener('click', function () {
-    document.querySelectorAll('.nav-drop.open').forEach(function (d) { d.classList.remove('open'); });
-  });
-
-  /* reveal on scroll */
-  if ('IntersectionObserver' in window) {
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (x) {
-        if (x.isIntersecting) { x.target.classList.add('in'); io.unobserve(x.target); }
-      });
-    }, { threshold: 0.1 });
-    document.querySelectorAll('.rv').forEach(function (el) { io.observe(el); });
-  } else {
-    document.querySelectorAll('.rv').forEach(function (el) { el.classList.add('in'); });
   }
+  footerGroups();
+  if (compact.addEventListener) compact.addEventListener('change', footerGroups);
+
+  var picks = document.querySelectorAll('[data-pick]');
+  var interest = document.getElementById('f-int');
+  var manual = false;
+  if (interest) interest.addEventListener('change', function () { manual = true; });
+  picks.forEach(function (pick) {
+    pick.addEventListener('click', function () {
+      var key = pick.dataset.pick;
+      document.getElementById('main').dataset.choice = key;
+      picks.forEach(function (button) {
+        button.setAttribute('aria-pressed', String(button === pick));
+      });
+      document.querySelectorAll('[data-pane]').forEach(function (pane) {
+        pane.hidden = pane.dataset.pane !== key;
+      });
+      if (interest && !manual) interest.selectedIndex = 1 + Number(pick.dataset.interest);
+    });
+  });
 
   /* lead forms.
      A lead goes to Marjan's CRM first and falls back to the old email path only
@@ -121,6 +110,7 @@
   }
 
   document.querySelectorAll('form[data-lead]').forEach(function (form) {
+    form.querySelector('button[type=submit]').disabled = false;
     /* Engagement, not submission: how many people begin a form tells you
        whether the form is the obstacle or the offer is. Fires once. */
     var begun = false;
@@ -214,10 +204,20 @@
   /* calculator tabs */
   var tabs = document.querySelectorAll('.calc-tab');
   if (tabs.length) {
-    tabs.forEach(function (tab) {
+    tabs.forEach(function (tab, index) {
+      tab.addEventListener('keydown', function (event) {
+        var direction = FA ? -1 : 1;
+        var next = { ArrowLeft: index-direction, ArrowRight: index+direction, Home: 0, End: tabs.length-1 }[event.key];
+        if (typeof next !== 'number') return;
+        event.preventDefault();
+        var target = tabs[(next+tabs.length)%tabs.length];
+        target.focus();
+        target.click();
+      });
       tab.addEventListener('click', function () {
-        tabs.forEach(function (t) { t.classList.remove('on'); t.setAttribute('aria-selected', 'false'); });
+        tabs.forEach(function (t) { t.tabIndex = -1; t.classList.remove('on'); t.setAttribute('aria-selected', 'false'); });
         document.querySelectorAll('.calc-panel').forEach(function (p) { p.classList.remove('on'); });
+        tab.tabIndex = 0;
         tab.classList.add('on');
         tab.setAttribute('aria-selected', 'true');
         var panel = document.getElementById(tab.getAttribute('data-panel'));
@@ -225,10 +225,11 @@
       });
     });
     /* deep-link: #affordability / #landtransfer */
-    var h = window.location.hash.replace('#', '');
-    if (h) {
-      var target = document.querySelector('.calc-tab[data-panel="panel-' + h + '"]');
-      if (target) target.click();
+    function selectHash() {
+      var id = 'panel-' + window.location.hash.slice(1);
+      tabs.forEach(function (tab) { if (tab.dataset.panel === id) tab.click(); });
     }
+    selectHash();
+    window.addEventListener('hashchange', selectHash);
   }
 })();
