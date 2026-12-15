@@ -155,6 +155,7 @@
     /* A purchase below the federal minimum, or under 20% at $1.5M+, cannot
        be financed as entered: say so and show no payment, rather than a
        payment that is lower than any legal version of the same loan. */
+    if (downC > priceC) return clearPayment(FA ? 'پیش‌پرداخت بیشتر از قیمت خانه است.' : 'Down payment exceeds the home price.');
     if (downC < needC) {
       return clearPayment(priceC >= CAP_CENTS ? T.cap(fmtCentsUp(needC)) : T.min(fmtCentsUp(needC)));
     }
@@ -335,7 +336,8 @@
         /* A cleared field leaves a $0 result that nobody meant. Guard on the
            input that has to be present for the answer to mean anything — not on
            the output, because $0 land transfer tax is a real answer. */
-        if (!(num(guardId) > 0)) return;
+        var output = document.getElementById(guardId[0] + '-out');
+        if (!(num(guardId) > 0) || !output || output.textContent === DASH) return;
         completed = true;
         if (window.mjTrack) mjTrack('calculator_completed', { calculator: name });
       }, SETTLE_MS);

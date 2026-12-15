@@ -49,27 +49,24 @@
     });
   });
 
-  /* lead forms.
-     A lead goes to Marjan's CRM first and falls back to the old email path only
-     if that call fails. Two reasons for that order:
-       1. Email alone is where leads go to die — no follow-up date, no renewal
-          reminder, no record that anybody was ever contacted.
-       2. A lead is never worth losing to make a point, so when the CRM cannot
-          be reached the email still goes out and Marjan still hears about it.
-     Whose lead it is comes from the domain this page is served on, decided at
-     the other end, so nothing here can file it under the wrong person. */
-  var CRM_ENDPOINT = 'https://app.asalsold.com/api/public/lead';
+  /* Consent to marketing is independent of the requested reply.
+     Retain the existing email fallback only for server failures. Never
+     route a rejected or indeterminate submission around the CRM. */
+  /* Marjan's MJ Mortgage CRM (Supabase edge function website-lead). It answers
+     {"ok": true} once the enquiry is stored as a lead. */
+  var CRM_ENDPOINT = 'https://gjssfehoposvrkmdnsjo.supabase.co/functions/v1/website-lead';
 
   function utmFields() {
     var q = new URLSearchParams(window.location.search);
     var a = {};
     ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid'].forEach(function (k) {
       var v = q.get(k);
-      if (v) a[k] = v.slice(0, 200);
+      if (v && /^[a-z0-9_-]{1,100}$/i.test(v)) a[k] = v;
     });
-    if (document.referrer && document.referrer.indexOf(window.location.host) === -1) {
-      a.referrer = document.referrer.slice(0, 200);
-    }
+    try {
+      var ref = new URL(document.referrer);
+      if (ref.origin !== location.origin && /^https?:$/.test(ref.protocol)) a.referrer = ref.origin;
+    } catch (e) { /* No external source. */ }
     return a;
   }
 
@@ -79,12 +76,11 @@
       name: [f('First Name'), f('Last Name')].filter(Boolean).join(' '),
       email: f('Email'),
       phone: f('Phone'),
-      /* Express consent only when the box was actually ticked. An unticked box
-         still sends the lead — it just may not be emailed. */
+      // Permission for future marketing only.
       consent: data.get('Consent') === 'yes',
       source: 'website',
       funnel: form.getAttribute('data-funnel') || 'mj-website',
-      landing_page: window.location.pathname,
+      landing_page: new URL(document.querySelector('link[rel=canonical]').href).pathname,
       language: FA ? 'fa' : 'en',
       enquiry: f('Interested In'),
       message: f('Message'),
@@ -95,22 +91,75 @@
     if (f('Renewal Month')) body.mortgage_renewal_date = f('Renewal Month');
     if (f('Rate Type')) body.mortgage_rate_type = f('Rate Type');
     if (f('Lender')) body.mortgage_lender = f('Lender');
+    /* The words next to a ticked box, so the CRM records what was agreed to. */
+    var box = form.querySelector('input[name="Consent"]');
+    var label = box && box.closest('label');
+    if (body.consent && label) body.consent_label = label.textContent.replace(/\s+/g, ' ').trim().slice(0, 400);
+    /* AI voice calls: a separate, optional box. Sent only when ticked, with its words. */
+    var aiBox = form.querySelector('input[name="AI Call Consent"]');
+    var aiLabel = aiBox && aiBox.closest('label');
+    if (aiBox && aiBox.checked && aiLabel) {
+      body.ai_call_consent = true;
+      body.ai_call_consent_label = aiLabel.textContent.replace(/\s+/g, ' ').trim().slice(0, 600);
+    }
     return body;
   }
 
-  function emailFallback(form) {
-    var data = new FormData(form);
+  async function requestReceipt(url, options, crm) {
+    var controller = new AbortController();
+    var timer = setTimeout(function () { controller.abort(); }, 15000);
+    try {
+      var response = await fetch(url, Object.assign({
+        method: 'POST', redirect: 'error', credentials: 'omit', signal: controller.signal
+      }, options));
+      if (crm && response.status >= 500 && response.status < 600) return false;
+      if (!response.ok) throw new Error('Request declined');
+      var result = await response.json();
+      var accepted = function (value) { return value === true || value === 'true'; };
+      if (!result || result.error ||
+          (result.ok !== undefined && !accepted(result.ok)) ||
+          (result.success !== undefined && !accepted(result.success)) ||
+          !(accepted(result.ok) || accepted(result.success))) {
+        throw new Error('Missing receipt');
+      }
+      /* The CRM's one receipt is {"ok": true}; nothing else counts as stored. */
+      if (crm && result.ok !== true) throw new Error('Missing receipt');
+      return true;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function deliver(body, data) {
+    if (await requestReceipt(CRM_ENDPOINT, {
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+    }, true)) return 'crm';
+    // Use the submitted snapshot, never edits made while awaiting a response.
     data.append('_subject', 'New website lead — MJ Mortgage');
     data.append('_template', 'table');
-    data.append('Page', window.location.href);
+    data.append('Page', document.querySelector('link[rel=canonical]').href);
     data.append('Language', FA ? 'Farsi' : 'English');
-    return fetch('https://formsubmit.co/ajax/info@mjmortgage.ca', {
-      method: 'POST', headers: { Accept: 'application/json' }, body: data
-    }).then(function (r) { if (!r.ok) throw new Error('bad status'); });
+    if (body.ai_call_consent) {
+      data.append('AI Call Consent Wording', body.ai_call_consent_label);
+      data.append('AI Call Consent Time', new Date().toISOString());
+    }
+    await requestReceipt('https://formsubmit.co/ajax/info@mjmortgage.ca', {
+      headers: { Accept: 'application/json' }, body: data
+    }, false);
+    return 'email';
   }
 
   document.querySelectorAll('form[data-lead]').forEach(function (form) {
-    form.querySelector('button[type=submit]').disabled = false;
+    var button = form.querySelector('button[type=submit]');
+    function clearError(field) {
+      field.removeAttribute('aria-invalid');
+      var hint = field.dataset.originalHint;
+      if (hint) field.setAttribute('aria-describedby', hint);
+      else field.removeAttribute('aria-describedby');
+    }
+    form.addEventListener('input', function (event) {
+      if (event.target.hasAttribute('aria-invalid')) clearError(event.target);
+    });
     /* Engagement, not submission: how many people begin a form tells you
        whether the form is the obstacle or the offer is. Fires once. */
     var begun = false;
@@ -126,6 +175,7 @@
       e.preventDefault();
       var msg = form.querySelector('.form-msg');
       var btn = form.querySelector('button[type=submit]');
+      if (btn.disabled) return;
       /* honeypot */
       var hp = form.querySelector('input[name="_gotcha"]');
       var hp2 = form.querySelector('input[name="company_website"]');
@@ -134,40 +184,53 @@
       var data = new FormData(form);
       var body = crmPayload(form, data);
 
-      /* Said here rather than by the server, so the person is not made to wait
-         on a round trip to be told they left their name out. */
-      if (!body.name || (!body.email && !body.phone)) {
+      form.querySelectorAll('[aria-invalid]').forEach(clearError);
+      var first = form.elements.namedItem('First Name');
+      var email = form.elements.namedItem('Email');
+      var phone = form.elements.namedItem('Phone');
+      function invalid(field, text) {
         msg.className = 'form-msg err';
-        msg.textContent = FA
-          ? 'لطفاً نام و ایمیل یا تلفن‌تان را وارد کنید.'
-          : 'Please add your name and either an email or a phone number.';
-        return;
+        msg.textContent = text;
+        field.dataset.originalHint = field.getAttribute('aria-describedby') || '';
+        field.setAttribute('aria-invalid', 'true');
+        field.setAttribute('aria-describedby', msg.id);
+        field.focus();
       }
-
-      var funnel = form.getAttribute('data-funnel') || 'mj-website';
-      var delivery = 'crm';
-
+      if (!first.value.trim() || (!body.email && !body.phone)) {
+        return invalid(!first.value.trim() ? first : email, FA
+          ? 'لطفاً نام و ایمیل یا تلفن‌تان را وارد کنید.'
+          : 'Please add your first name and either an email or a phone number.');
+      }
+      if (body.email && !email.validity.valid) {
+        return invalid(email, FA ? 'نشانی ایمیل را بررسی کنید.' : 'Check your email address.');
+      }
+      if (body.phone && body.phone.replace(/[^0-9۰-۹٠-٩]/g, '').length < 7) {
+        return invalid(phone, FA ? 'شماره تلفن را بررسی کنید.' : 'Check your phone number.');
+      }
+      var funnel = body.funnel;
       btn.disabled = true;
       var oldTxt = btn.textContent;
       btn.textContent = FA ? 'در حال ارسال…' : 'Sending…';
-
-      fetch(CRM_ENDPOINT, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
-      }).then(function (r) {
-        if (!r.ok) throw new Error('crm ' + r.status);
-      }).catch(function () {
-        delivery = 'email';
-        return emailFallback(form);
-      }).then(function () {
+      msg.className = 'form-msg';
+      msg.textContent = btn.textContent;
+      var edited = false;
+      function markEdit() { edited = true; }
+      form.addEventListener('input', markEdit);
+      deliver(body, data).then(function (delivery) {
         msg.className = 'form-msg ok';
-        msg.innerHTML = form.getAttribute('data-ok') || (FA
+        msg.innerHTML = (FA
           ? 'پیام شما ارسال شد. مرجان به‌زودی با شما تماس می‌گیرد. برای پاسخ فوری: <a href="tel:+14168571466"><strong>416-857-1466</strong></a>'
           : 'Message sent. Marjan will be in touch soon. To talk now, call <a href="tel:+14168571466"><strong>416-857-1466</strong></a>.');
-        form.reset();
+        if (!edited) {
+          form.reset();
+          if (interest) {
+            manual = false;
+            var current = document.querySelector('[data-pick][aria-pressed=true]');
+            if (current) interest.selectedIndex = 1 + Number(current.dataset.interest);
+          }
+        }
         if (window.mjTrack) mjTrack('lead_form_submitted', { form_location: funnel, delivery: delivery });
-        if (window.gtag) gtag('event', 'generate_lead', {
+        if (window.mjTrack) mjTrack('generate_lead', {
           method: funnel.indexOf('renewal') !== -1 ? 'renewal_form' : 'contact_form'
         });
       }).catch(function () {
@@ -176,30 +239,29 @@
           ? 'ارسال انجام نشد. لطفاً مستقیم تماس بگیرید: <a href="tel:+14168571466"><strong>416-857-1466</strong></a> یا ایمیل بزنید به <a href="mailto:info@mjmortgage.ca">info@mjmortgage.ca</a>'
           : 'Something went wrong. Please call <a href="tel:+14168571466"><strong>416-857-1466</strong></a> or email <a href="mailto:info@mjmortgage.ca">info@mjmortgage.ca</a> directly.';
       }).finally(function () {
+        form.removeEventListener('input', markEdit);
         btn.disabled = false;
         btn.textContent = oldTxt;
       });
     });
+    button.disabled = false;
   });
 
-  /* Conversion click tracking. Each contact channel emits a granular event
-     describing the behaviour, and the two that are unambiguous conversions keep
-     generate_lead so GA4 key-event reporting still works. Placement is derived
-     from layout structure only — never from link text or href. */
-  function trackClicks(selector, event, legacyMethod) {
-    document.querySelectorAll(selector).forEach(function (a) {
-      a.addEventListener('click', function () {
-        if (window.mjTrack) {
-          mjTrack(event, { placement: window.mjPlacement ? mjPlacement(a) : 'other' });
-        }
-        if (legacyMethod && window.gtag) gtag('event', 'generate_lead', { method: legacyMethod });
-      });
+  // Contact intent is distinct from a form receipt or a completed booking.
+  function trackClicks(selector, event) {
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest(selector);
+      if (a && window.mjTrack) {
+        mjTrack(event, { placement: window.mjPlacement ? mjPlacement(a) : 'other' });
+      }
     });
   }
-  trackClicks('a[href^="tel:"]', 'phone_click', 'phone_call');
-  trackClicks('a[href*="wa.me"]', 'whatsapp_click', 'whatsapp');
-  trackClicks('a[href^="mailto:"]', 'email_click', null);
-  trackClicks('a[href^="sms:"]', 'text_click', null);
+  trackClicks('a[href^="tel:"]', 'phone_click');
+  trackClicks('a[href^="https://wa.me/"]', 'whatsapp_click');
+  trackClicks('a[href^="mailto:"]', 'email_click');
+  trackClicks('a[href^="sms:"]', 'text_click');
+  trackClicks('a[data-ev="book_click"]:not(.book)', 'book_click');
+  trackClicks('a[href^="https://app.asalsold.com/mortgage/renewal-planner"]', 'planner_click');
 
   /* calculator tabs */
   var tabs = document.querySelectorAll('.calc-tab');

@@ -11,14 +11,18 @@
     var p = new URLSearchParams(window.location.search).get('src');
     if (p) {
       p = p.toLowerCase();
+      if (p === 'email') p = 'sig';
       src = ['qr', 'nfc', 'sig'].indexOf(p) > -1 ? p : 'other';
     }
   } catch (e) { /* old browser: stays "direct" */ }
 
-  if (window.gtag) {
-    try { gtag('set', { card_src: src }); } catch (e) {}
+  function view() {
+    if (window.gtag) gtag('set', { card_src: src });
+    if (window.mjTrack) mjTrack('card_view', { src: src });
   }
-  if (window.mjTrack) mjTrack('card_view', { src: src });
+  view();
+  // On first consent the production queue has discarded pre-choice events.
+  document.addEventListener('mj-analytics-ready', view, { once: true });
 
   document.querySelectorAll('[data-ev="book_click"]').forEach(function (a) {
     a.addEventListener('click', function () {

@@ -2,6 +2,11 @@
 @font-face{font-family:CG;src:url(../fonts/cormorantgaramond-italic.woff2);font-style:italic;font-weight:400 700;font-display:swap}
 @font-face{font-family:I;src:url(../fonts/inter.woff2);font-weight:400 800;font-display:swap}
 @font-face{font-family:V;src:url(../fonts/vazirmatn.woff2);font-weight:400 800;font-display:swap;unicode-range:U+0600-06ff,U+0750-077F,U+08A0-08FF,U+200C-200F,U+FB50-FDFF,U+FE70-FEFF}
+/* Match the advance widths of the local fallbacks while the two web
+   fonts load. These faces never replace a loaded primary face. */
+@font-face{font-family:CGFallback;src:local(Georgia);font-weight:400 700;size-adjust:87%}
+@font-face{font-family:IFallback;src:local(Arial);font-weight:400 600;size-adjust:106.4%}
+:root[lang=en] .intro{--serif:CG,CGFallback,Georgia,serif;--sans:I,IFallback,Arial,sans-serif;font-family:var(--sans)}
 :root{--deep:#1A3A45;--mid:#234D5C;--red:#F26D5B;--hot:#D4503E;--rust:#B5402D;--blush:#FFF0EE;--gold:#C9A96E;--wheat:#F0E4CC;--paper:#FFF8F5;--sand:#F5EDE8;--rule:#EDE5E0;--ink:#1A1A2A;--body:#4A4A57;--mute:#62626F;--white:#FFFFFF;
 --serif:CG,Georgia,serif;--sans:I,Arial,sans-serif;--g:clamp(22px,5vw,96px);--micro:.76rem}
 :root[dir=rtl]{--sans:V,I,Tahoma,sans-serif;--serif:V,CG,Tahoma,serif;--micro:.9rem}
@@ -280,6 +285,8 @@ form .fs{margin:18px 0 14px;width:100%}
 .math .intro{grid-template-columns:1.75fr 1fr;padding-block:20px 38px}
 .math .intro h1{font-size:clamp(2.65rem,4.8vw,5.2rem)}
 .math .intro .lead{font-size:1.06rem;max-width:63ch;margin-top:16px}
+/* Equivalent to 63ch in Inter. The fallback has a narrower zero. */
+:root[lang=en] .math .intro .lead{max-width:39.74em}
 .math .crumb{margin-bottom:8px}
 .math .drawing{max-width:380px;justify-self:end}
 .desk{padding:38px max(var(--g), (100vw - 1160px)/2) var(--pad)}
