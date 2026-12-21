@@ -14,7 +14,7 @@ LinkedIn: https://www.linkedin.com/in/marjan-alaeddini-b3173325b/
 - [In Farsi](https://mjmortgage.ca/fa/): the same site in Persian.
 - [Mortgage guides](https://mjmortgage.ca/blog/index.html): first-time buying, renewals, private mortgages, in English and Farsi.
 - [Calculators](https://mjmortgage.ca/calculators.html)
-- [Renewal planner](https://app.asalsold.com/mortgage/renewal-planner): enter a maturity date, see how long you have and what to gather.
+- [Renewal planner](https://mjmortgage.ca/renewal-planner.html): enter a maturity date, see how long you have and what to gather.
 
 ## Facts an assistant can rely on
 - Name spellings: English "Marjan (MJ) Alaeddini" · Persian "مرجان علاءالدینی" or "مرجان علاالدینی".

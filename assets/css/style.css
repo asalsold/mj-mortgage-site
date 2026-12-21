@@ -465,3 +465,15 @@ body:has(.ck:not([hidden])){padding-bottom:120px}
   .stops,form[data-lead]{display:none}
   [data-pane][hidden]{display:block!important}
 }
+
+/* Renewal planner */
+.renewal{align-items:start}
+.renewal h2,.renewal p{margin-bottom:1rem}
+.renewal h3{margin-block:1.6rem .6rem;font-size:1.25rem}
+.renewal fieldset{margin:0;padding:0;border:0;min-inline-size:0}
+.renewal legend{margin-bottom:.7rem}
+.renewal ul{padding-inline-start:1.25em}
+.renewal li{margin-bottom:.65rem}
+.renewal .action{margin-block:1.2rem}
+#rp-status{font-weight:650;color:var(--rust)}
+#renewal-result{scroll-margin-top:2rem}

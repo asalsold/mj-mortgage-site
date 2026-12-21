@@ -261,7 +261,7 @@
   trackClicks('a[href^="mailto:"]', 'email_click');
   trackClicks('a[href^="sms:"]', 'text_click');
   trackClicks('a[data-ev="book_click"]:not(.book)', 'book_click');
-  trackClicks('a[href^="https://app.asalsold.com/mortgage/renewal-planner"]', 'planner_click');
+  trackClicks('a[data-planner]', 'planner_click');
 
   /* calculator tabs */
   var tabs = document.querySelectorAll('.calc-tab');
